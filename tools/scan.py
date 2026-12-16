@@ -7,7 +7,10 @@ def get(s):
             j=json.load(urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}),timeout=20))["chart"]["result"][0]
             q=j["indicators"]["quote"][0]
             d=[(datetime.datetime.utcfromtimestamp(t).date(),c,v) for t,c,v in zip(j["timestamp"],q["close"],q["volume"]) if c]
-            return s,d,j["meta"]
+            m=j["meta"]; rt=m.get("regularMarketTime"); rp=m.get("regularMarketPrice")
+            if rt and rp and d and datetime.datetime.utcfromtimestamp(rt).date()>d[-1][0]:
+                d.append((datetime.datetime.utcfromtimestamp(rt).date(),rp,m.get("regularMarketVolume") or 0))  # Yahoo daily bar lag fix
+            return s,d,m
         except Exception: time.sleep(1.5)
     return s,[],{}
 U=open(sys.argv[1]).read().split()
